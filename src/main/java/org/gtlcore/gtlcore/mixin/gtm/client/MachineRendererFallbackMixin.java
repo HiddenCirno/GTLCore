@@ -1,5 +1,6 @@
 package org.gtlcore.gtlcore.mixin.gtm.client;
 
+import org.gtlcore.gtlcore.GTLCore;
 import org.gtlcore.gtlcore.api.machine.IControllerAppearanceCache;
 import org.gtlcore.gtlcore.mixin.gtm.MultiblockPartMachineAccessor;
 
@@ -20,10 +21,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The normal {@code IPartRenderer.renderReplacedPartMachine} path resolves the controller through
@@ -40,6 +44,9 @@ import java.util.List;
 @Mixin(MachineRenderer.class)
 public abstract class MachineRendererFallbackMixin {
 
+    @Unique
+    private static final Set<BlockPos> gtlcore$debugLogged = ConcurrentHashMap.newKeySet();
+
     @Redirect(method = "renderMachine",
               at = @At(value = "INVOKE",
                        target = "Lcom/gregtechceu/gtceu/client/renderer/machine/MachineRenderer;renderReplacedPartMachine(Ljava/util/List;Lcom/gregtechceu/gtceu/api/machine/feature/multiblock/IMultiPart;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Z"),
@@ -48,7 +55,18 @@ public abstract class MachineRendererFallbackMixin {
                                                          IMultiPart part, Direction frontFacing,
                                                          @Nullable Direction side, RandomSource rand,
                                                          @Nullable Direction modelFacing, ModelState modelState) {
-        if (self.renderReplacedPartMachine(quads, part, frontFacing, side, rand, modelFacing, modelState)) {
+        boolean replaced = self.renderReplacedPartMachine(quads, part, frontFacing, side, rand, modelFacing, modelState);
+        MetaMachine machine = part.self();
+        boolean debug = machine.getDefinition().getId().getPath().contains("me_export_buffer");
+        if (debug && gtlcore$debugLogged.add(machine.getPos())) {
+            int positions = part instanceof MultiblockPartMachineAccessor accessor ?
+                    accessor.gtlcore$getControllerPositions().size() : -1;
+            String cached = part instanceof IControllerAppearanceCache cache ?
+                    cache.gtlcore$getControllerDefinition() : null;
+            GTLCore.LOGGER.info("gtlcore appearance: {} at {} normal={} partControllers={} cache={}",
+                    machine.getDefinition().getId(), machine.getPos(), replaced, positions, cached);
+        }
+        if (replaced) {
             return true;
         }
         return gtlcore$renderControllerBase(quads, part, frontFacing, side, rand);

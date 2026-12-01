@@ -1,5 +1,6 @@
 package org.gtlcore.gtlcore.mixin.gtm;
 
+import org.gtlcore.gtlcore.GTLCore;
 import org.gtlcore.gtlcore.api.machine.IControllerAppearanceCache;
 
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
@@ -30,7 +31,18 @@ public abstract class MultiblockPartMachineAppearanceMixin implements IControlle
 
     @Inject(method = "addedToController", at = @At("TAIL"), remap = false)
     private void gtlcore$rememberController(IMultiController controller, CallbackInfo ci) {
+        var self = (MultiblockPartMachine) (Object) this;
         this.gtlcore$controllerDefinition = controller.self().getDefinition().getId().toString();
+        if (!self.isRemote()) {
+            // Push both controllerPositions and this definition to the part's tracking chunks
+            // immediately. A freshly placed part may otherwise miss the managed-field update.
+            self.holder.syncNow(true);
+            self.holder.scheduleRenderUpdate();
+            if (self.getDefinition().getId().getPath().contains("me_export_buffer")) {
+                GTLCore.LOGGER.info("gtlcore appearance: attached {} at {} to {}",
+                        self.getDefinition().getId(), self.getPos(), this.gtlcore$controllerDefinition);
+            }
+        }
     }
 
     @Inject(method = "removedFromController", at = @At("TAIL"), remap = false)
@@ -38,6 +50,10 @@ public abstract class MultiblockPartMachineAppearanceMixin implements IControlle
         var self = (MultiblockPartMachine) (Object) this;
         if (self.getControllers().isEmpty()) {
             this.gtlcore$controllerDefinition = "";
+        }
+        if (!self.isRemote()) {
+            self.holder.syncNow(true);
+            self.holder.scheduleRenderUpdate();
         }
     }
 
