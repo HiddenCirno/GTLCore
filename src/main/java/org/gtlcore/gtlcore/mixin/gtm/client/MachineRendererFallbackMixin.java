@@ -1,11 +1,12 @@
 package org.gtlcore.gtlcore.mixin.gtm.client;
 
-import org.gtlcore.gtlcore.GTLCore;
 import org.gtlcore.gtlcore.api.machine.IControllerAppearanceCache;
 import org.gtlcore.gtlcore.mixin.gtm.MultiblockPartMachineAccessor;
 
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.client.renderer.machine.MachineRenderer;
@@ -17,17 +18,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The normal {@code IPartRenderer.renderReplacedPartMachine} path resolves the controller through
@@ -44,9 +44,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Mixin(MachineRenderer.class)
 public abstract class MachineRendererFallbackMixin {
 
-    @Unique
-    private static final Set<BlockPos> gtlcore$debugLogged = ConcurrentHashMap.newKeySet();
-
     @Redirect(method = "renderMachine",
               at = @At(value = "INVOKE",
                        target = "Lcom/gregtechceu/gtceu/client/renderer/machine/MachineRenderer;renderReplacedPartMachine(Ljava/util/List;Lcom/gregtechceu/gtceu/api/machine/feature/multiblock/IMultiPart;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Z"),
@@ -55,18 +52,7 @@ public abstract class MachineRendererFallbackMixin {
                                                          IMultiPart part, Direction frontFacing,
                                                          @Nullable Direction side, RandomSource rand,
                                                          @Nullable Direction modelFacing, ModelState modelState) {
-        boolean replaced = self.renderReplacedPartMachine(quads, part, frontFacing, side, rand, modelFacing, modelState);
-        MetaMachine machine = part.self();
-        boolean debug = machine.getDefinition().getId().getPath().contains("me_export_buffer");
-        if (debug && gtlcore$debugLogged.add(machine.getPos())) {
-            int positions = part instanceof MultiblockPartMachineAccessor accessor ?
-                    accessor.gtlcore$getControllerPositions().size() : -1;
-            String cached = part instanceof IControllerAppearanceCache cache ?
-                    cache.gtlcore$getControllerDefinition() : null;
-            GTLCore.LOGGER.info("gtlcore appearance: {} at {} normal={} partControllers={} cache={}",
-                    machine.getDefinition().getId(), machine.getPos(), replaced, positions, cached);
-        }
-        if (replaced) {
+        if (self.renderReplacedPartMachine(quads, part, frontFacing, side, rand, modelFacing, modelState)) {
             return true;
         }
         return gtlcore$renderControllerBase(quads, part, frontFacing, side, rand);
@@ -110,6 +96,27 @@ public abstract class MachineRendererFallbackMixin {
             if (controllerDefinition != null && !controllerDefinition.isEmpty()) {
                 var definition = GTRegistries.MACHINES.get(new ResourceLocation(controllerDefinition));
                 if (definition != null && definition.getRenderer() instanceof MachineRenderer machineRenderer) {
+                    machineRenderer.renderBaseModel(quads, definition, null, frontFacing, side, rand);
+                    return true;
+                }
+            }
+        }
+        // Last resort: the part's controllerPositions/cache may not have reached the client yet
+        // for a freshly placed part. The controller is normally in the same chunk as the part,
+        // and its synced part list already knows this position, so resolve it directly.
+        if (level.getChunk(machine.getPos()) instanceof LevelChunk chunk) {
+            for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                if (!(blockEntity instanceof IMachineBlockEntity machineBlockEntity) ||
+                        !(machineBlockEntity.getMetaMachine() instanceof IMultiController controller) ||
+                        !controller.isFormed() ||
+                        !controller.getParts().contains(part)) {
+                    continue;
+                }
+                var definition = controller.self().getDefinition();
+                if (definition.getRenderer() instanceof MachineRenderer machineRenderer) {
+                    if (part instanceof IControllerAppearanceCache cache) {
+                        cache.gtlcore$rememberControllerDefinition(definition.getId().toString());
+                    }
                     machineRenderer.renderBaseModel(quads, definition, null, frontFacing, side, rand);
                     return true;
                 }

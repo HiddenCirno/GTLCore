@@ -1,6 +1,5 @@
 package org.gtlcore.gtlcore.mixin.gtm;
 
-import org.gtlcore.gtlcore.GTLCore;
 import org.gtlcore.gtlcore.api.machine.IControllerAppearanceCache;
 
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
@@ -38,10 +37,6 @@ public abstract class MultiblockPartMachineAppearanceMixin implements IControlle
             // immediately. A freshly placed part may otherwise miss the managed-field update.
             self.holder.syncNow(true);
             self.holder.scheduleRenderUpdate();
-            if (self.getDefinition().getId().getPath().contains("me_export_buffer")) {
-                GTLCore.LOGGER.info("gtlcore appearance: attached {} at {} to {}",
-                        self.getDefinition().getId(), self.getPos(), this.gtlcore$controllerDefinition);
-            }
         }
     }
 
