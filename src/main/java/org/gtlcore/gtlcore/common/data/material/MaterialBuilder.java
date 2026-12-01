@@ -5870,7 +5870,7 @@ public class MaterialBuilder {
         Netherite = new Material.Builder(GTCEu.id("netherite"))
                 .ingot()
                 .fluid()
-                .color(0x4a4652)
+                .color(0x512121)
                 .iconSet(METALLIC)
                 .flags(GENERATE_PLATE, GENERATE_ROD, GENERATE_LONG_ROD, GENERATE_BOLT_SCREW,
                         GENERATE_FRAME, GENERATE_GEAR, GENERATE_SPRING, GENERATE_SPRING_SMALL,
@@ -5879,7 +5879,7 @@ public class MaterialBuilder {
 
         MagnetizedNetherite = new Material.Builder(GTCEu.id("magnetized_netherite"))
                 .ingot()
-                .color(0x8a6bb8)
+                .color(0x512121)
                 .iconSet(MAGNETIC)
                 .flags(GENERATE_PLATE, GENERATE_ROD, GENERATE_LONG_ROD, GENERATE_BOLT_SCREW,
                         GENERATE_FRAME, GENERATE_GEAR, GENERATE_SPRING, GENERATE_SPRING_SMALL,
@@ -5888,7 +5888,7 @@ public class MaterialBuilder {
 
         RawNetherite = new Material.Builder(GTCEu.id("raw_netherite"))
                 .dust()
-                .color(0x6b5b4a)
+                .color(0x512121)
                 .iconSet(ROUGH)
                 .flags(DISABLE_DECOMPOSITION)
                 .buildAndRegister();
