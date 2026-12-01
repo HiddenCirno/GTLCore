@@ -28,16 +28,29 @@ public class SpaceModuleRecipeLogic extends RecipeLogic {
     @Override
     public void onRecipeFinish() {
         GTRecipe finished = getLastRecipe();
-        boolean dryFallback = finished != null &&
-                (finished.getType() == GTLRecipeTypes.MINER_MODULE_RECIPES ||
-                        finished.getType() == GTLRecipeTypes.DRILLING_MODULE_RECIPES) &&
-                finished.getInputContents(FluidRecipeCapability.CAP).isEmpty();
         // Re-search only when some input fluid appeared. With truly empty tanks the dry
         // recipe is reused without walking the recipe list again.
-        if (dryFallback && hasInputFluid()) {
+        if (isDryFallback(finished) && hasInputFluid()) {
             markLastRecipeDirty();
         }
         super.onRecipeFinish();
+    }
+
+    @Override
+    public void findAndHandleRecipe() {
+        // Covers the idle case (output full / machine disabled) where lastRecipe can be
+        // reused without passing through onRecipeFinish().
+        if (isDryFallback(getLastRecipe()) && hasInputFluid()) {
+            markLastRecipeDirty();
+        }
+        super.findAndHandleRecipe();
+    }
+
+    private static boolean isDryFallback(GTRecipe recipe) {
+        return recipe != null &&
+                (recipe.getType() == GTLRecipeTypes.MINER_MODULE_RECIPES ||
+                        recipe.getType() == GTLRecipeTypes.DRILLING_MODULE_RECIPES) &&
+                recipe.getInputContents(FluidRecipeCapability.CAP).isEmpty();
     }
 
     private boolean hasInputFluid() {
