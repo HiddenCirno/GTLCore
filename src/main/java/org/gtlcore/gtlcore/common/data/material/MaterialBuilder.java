@@ -5888,7 +5888,7 @@ public class MaterialBuilder {
 
         RawNetherite = new Material.Builder(GTCEu.id("raw_netherite"))
                 .dust()
-                .color(0x512121)
+                .color(0x402929)
                 .iconSet(ROUGH)
                 .flags(DISABLE_DECOMPOSITION)
                 .buildAndRegister();
