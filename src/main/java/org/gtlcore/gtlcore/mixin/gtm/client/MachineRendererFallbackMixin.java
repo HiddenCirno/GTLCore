@@ -1,18 +1,19 @@
 package org.gtlcore.gtlcore.mixin.gtm.client;
 
+import org.gtlcore.gtlcore.api.machine.IControllerAppearanceCache;
 import org.gtlcore.gtlcore.mixin.gtm.MultiblockPartMachineAccessor;
 
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
-import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
-import com.gregtechceu.gtceu.client.renderer.machine.IControllerRenderer;
+import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.client.renderer.machine.MachineRenderer;
 
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,8 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.List;
 
@@ -30,26 +30,40 @@ import java.util.List;
  * {@code part.getControllers()}, which requires the controller MetaMachine to exist on the client.
  * If a part's chunk is baked before the controller's block entity is available, the part falls back
  * to its own model and is not remeshed again when the controller arrives. Resolve the controller
- * block state directly from the synced controller position instead; the block definition and its
- * renderer are available without the block entity. Only runs on the already-failing path.
+ * block state directly from the synced controller position instead.
+ * <p>
+ * This redirects the single {@code renderReplacedPartMachine} call instead of injecting at HEAD.
+ * The HEAD version asked {@code getControllers()} a second time for every part on every model
+ * bake (including the normal, successful case), which showed up as rendering overhead in large
+ * bases. Here the fallback only runs after the vanilla path has already failed.
  */
 @Mixin(MachineRenderer.class)
 public abstract class MachineRendererFallbackMixin {
 
-    @Inject(method = "renderMachine", at = @At("HEAD"), cancellable = true, remap = false)
-    private void gtlcore$fallbackPartAppearance(List<BakedQuad> quads, MachineDefinition definition,
-                                                @Nullable MetaMachine machine, Direction frontFacing,
-                                                @Nullable Direction side, RandomSource rand,
-                                                @Nullable Direction modelFacing, ModelState modelState,
-                                                CallbackInfo ci) {
-        if (!(machine instanceof IMultiPart part) || !part.replacePartModelWhenFormed() ||
-                !part.getControllers().isEmpty() ||
-                !(part instanceof MultiblockPartMachineAccessor accessor)) {
-            return;
+    @Redirect(method = "renderMachine",
+              at = @At(value = "INVOKE",
+                       target = "Lcom/gregtechceu/gtceu/client/renderer/machine/MachineRenderer;renderReplacedPartMachine(Ljava/util/List;Lcom/gregtechceu/gtceu/api/machine/feature/multiblock/IMultiPart;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/Direction;Lnet/minecraft/client/resources/model/ModelState;)Z"),
+              remap = false)
+    private boolean gtlcore$renderReplacedPartOrFallback(MachineRenderer self, List<BakedQuad> quads,
+                                                         IMultiPart part, Direction frontFacing,
+                                                         @Nullable Direction side, RandomSource rand,
+                                                         @Nullable Direction modelFacing, ModelState modelState) {
+        if (self.renderReplacedPartMachine(quads, part, frontFacing, side, rand, modelFacing, modelState)) {
+            return true;
         }
+        return gtlcore$renderControllerBase(quads, part, frontFacing, side, rand);
+    }
+
+    private static boolean gtlcore$renderControllerBase(List<BakedQuad> quads, IMultiPart part,
+                                                        Direction frontFacing, @Nullable Direction side,
+                                                        RandomSource rand) {
+        if (!(part instanceof MultiblockPartMachineAccessor accessor)) {
+            return false;
+        }
+        MetaMachine machine = part.self();
         Level level = machine.getLevel();
         if (level == null) {
-            return;
+            return false;
         }
         for (BlockPos controllerPos : accessor.gtlcore$getControllerPositions()) {
             if (controllerPos == null) {
@@ -60,15 +74,29 @@ public abstract class MachineRendererFallbackMixin {
                 continue;
             }
             var renderer = controllerBlock.definition.getRenderer();
-            if (renderer instanceof IControllerRenderer) {
-                // Needs a live IMultiController for its part-specific model.
-                continue;
-            }
             if (renderer instanceof MachineRenderer machineRenderer) {
+                if (part instanceof IControllerAppearanceCache cache) {
+                    // Cache locally as well: old saves may not carry the synced controller id,
+                    // and the next mesh can then work even if the controller chunk is unloaded.
+                    cache.gtlcore$rememberControllerDefinition(controllerBlock.definition.getId().toString());
+                }
+                // IControllerRenderer's part-specific model needs a live controller, but its base
+                // casing model is available from the definition alone. Parts should use that base
+                // model when the controller has not been loaded yet.
                 machineRenderer.renderBaseModel(quads, controllerBlock.definition, null, frontFacing, side, rand);
-                ci.cancel();
-                return;
+                return true;
             }
         }
+        if (part instanceof IControllerAppearanceCache cache) {
+            String controllerDefinition = cache.gtlcore$getControllerDefinition();
+            if (controllerDefinition != null && !controllerDefinition.isEmpty()) {
+                var definition = GTRegistries.MACHINES.get(new ResourceLocation(controllerDefinition));
+                if (definition != null && definition.getRenderer() instanceof MachineRenderer machineRenderer) {
+                    machineRenderer.renderBaseModel(quads, definition, null, frontFacing, side, rand);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

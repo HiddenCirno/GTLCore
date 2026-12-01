@@ -127,6 +127,7 @@
     "gtm.cover.GTUtilSolarMixin",
     "gtm.ColorSprayBehaviourAccessor",
     "gtm.MultiblockPartMachineAccessor",
+    "gtm.MultiblockPartMachineAppearanceMixin",
     "gtm.StableBlockCandidatesMixin",
     "gtm.worldgen.SurfaceIndicatorGeneratorMixin",
     "gtm.worldgen.VeinedVeinGeneratorMixin",
