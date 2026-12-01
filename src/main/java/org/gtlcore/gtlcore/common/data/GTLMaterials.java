@@ -814,6 +814,9 @@ public class GTLMaterials {
     public static Material MiracleGas;
     public static Material Miracle;
     public static Material MiracleAdhesive;
+    public static Material Netherite;
+    public static Material MagnetizedNetherite;
+    public static Material RawNetherite;
 
     public static void init() {
         MaterialAdd.init();
