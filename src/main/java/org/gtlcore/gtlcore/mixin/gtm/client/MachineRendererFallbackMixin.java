@@ -5,6 +5,7 @@ import org.gtlcore.gtlcore.mixin.gtm.MultiblockPartMachineAccessor;
 
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiPart;
@@ -105,23 +106,48 @@ public abstract class MachineRendererFallbackMixin {
         // for a freshly placed part. The controller is normally in the same chunk as the part,
         // and its synced part list already knows this position, so resolve it directly.
         if (level.getChunk(machine.getPos()) instanceof LevelChunk chunk) {
+            IMultiController onlyController = null;
+            int controllerCount = 0;
             for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
                 if (!(blockEntity instanceof IMachineBlockEntity machineBlockEntity) ||
                         !(machineBlockEntity.getMetaMachine() instanceof IMultiController controller) ||
-                        !controller.isFormed() ||
-                        !controller.getParts().contains(part)) {
+                        !controller.isFormed()) {
                     continue;
                 }
-                var definition = controller.self().getDefinition();
-                if (definition.getRenderer() instanceof MachineRenderer machineRenderer) {
-                    if (part instanceof IControllerAppearanceCache cache) {
-                        cache.gtlcore$rememberControllerDefinition(definition.getId().toString());
-                    }
-                    machineRenderer.renderBaseModel(quads, definition, null, frontFacing, side, rand);
+                controllerCount++;
+                onlyController = controller;
+                if (!controller.getParts().contains(part)) {
+                    continue;
+                }
+                if (gtlcore$renderControllerDefinition(quads, part, controller.self().getDefinition(),
+                        frontFacing, side, rand)) {
                     return true;
                 }
             }
+            // The controller's synced part list may not have arrived yet for a freshly placed
+            // part. If there is exactly one formed controller in this chunk and it is adjacent
+            // (within two blocks), it is the owner with overwhelming probability.
+            if (controllerCount == 1 && onlyController != null &&
+                    onlyController.self().getPos().distManhattan(machine.getPos()) <= 2 &&
+                    gtlcore$renderControllerDefinition(quads, part, onlyController.self().getDefinition(),
+                            frontFacing, side, rand)) {
+                return true;
+            }
         }
         return false;
+    }
+
+    private static boolean gtlcore$renderControllerDefinition(List<BakedQuad> quads, IMultiPart part,
+                                                              MachineDefinition definition,
+                                                              Direction frontFacing, @Nullable Direction side,
+                                                              RandomSource rand) {
+        if (!(definition.getRenderer() instanceof MachineRenderer machineRenderer)) {
+            return false;
+        }
+        if (part instanceof IControllerAppearanceCache cache) {
+            cache.gtlcore$rememberControllerDefinition(definition.getId().toString());
+        }
+        machineRenderer.renderBaseModel(quads, definition, null, frontFacing, side, rand);
+        return true;
     }
 }
