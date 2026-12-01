@@ -1,5 +1,6 @@
 package org.gtlcore.gtlcore.common.data;
 
+import org.gtlcore.gtlcore.common.machine.trait.SpaceModuleDryRecipeLogic;
 import org.gtlcore.gtlcore.common.recipe.RecipeModify;
 import org.gtlcore.gtlcore.config.ConfigHolder;
 import org.gtlcore.gtlcore.data.recipe.GenerateDisassembly;
@@ -703,5 +704,7 @@ public class GTLRecipeTypes {
 
     public static void init() {
         RecipeModify.init();
+        MINER_MODULE_RECIPES.addCustomRecipeLogic(SpaceModuleDryRecipeLogic.INSTANCE);
+        DRILLING_MODULE_RECIPES.addCustomRecipeLogic(SpaceModuleDryRecipeLogic.INSTANCE);
     }
 }

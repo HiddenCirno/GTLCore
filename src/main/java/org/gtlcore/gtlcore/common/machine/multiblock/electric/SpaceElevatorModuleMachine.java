@@ -3,6 +3,7 @@ package org.gtlcore.gtlcore.common.machine.multiblock.electric;
 import org.gtlcore.gtlcore.api.machine.multiblock.IModularMachineModule;
 import org.gtlcore.gtlcore.common.data.GTLBlocks;
 import org.gtlcore.gtlcore.common.data.GTLRecipeModifiers;
+import org.gtlcore.gtlcore.common.machine.trait.SpaceModuleRecipeLogic;
 import org.gtlcore.gtlcore.utils.MachineUtil;
 
 import com.gregtechceu.gtceu.api.GTValues;
@@ -51,6 +52,11 @@ public class SpaceElevatorModuleMachine extends WorkableElectricMultiblockMachin
     public SpaceElevatorModuleMachine(IMachineBlockEntity holder, boolean sepmTier, Object... args) {
         super(holder, args);
         this.sepmTier = sepmTier;
+    }
+
+    @Override
+    protected RecipeLogic createRecipeLogic(Object... args) {
+        return new SpaceModuleRecipeLogic(this);
     }
 
     @DescSynced
