@@ -845,7 +845,7 @@ public class MultiBlockMachineA {
             .workableCasingRenderer(GTCEu.id("block/casings/gcym/high_temperature_smelting_casing"), GTCEu.id("block/multiblock/gcym/blast_alloy_smelter"))
             .register();
 
-    public final static MultiblockMachineDefinition LARGE_CHEMICAL_PLANT = REGISTRATE.multiblock("large_chemical_plant", CoilWorkableElectricMultiblockMachine::new)
+    public final static MultiblockMachineDefinition LARGE_CHEMICAL_PLANT = REGISTRATE.multiblock("large_chemical_plant", CrossRecipeChemicalPlantMachine::new)
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.LARGE_CHEMICAL_RECIPES)
             .tooltips(Component.translatable("gtceu.machine.eut_multiplier.tooltip", 0.8))
@@ -853,11 +853,11 @@ public class MultiBlockMachineA {
             .tooltips(Component.translatable("gtceu.machine.chemical_plant.tooltip.0"))
             .tooltips(Component.translatable("gtceu.multiblock.laser.tooltip"))
             .tooltips(Component.translatable("gtceu.machine.perfect_oc"))
+            .tooltips(Component.translatable("gtceu.machine.multiple_recipes.tooltip"))
             .tooltips(Component.translatable("gtceu.multiblock.parallelizable.tooltip"))
             .tooltips(Component.translatable("gtceu.machine.available_recipe_map_1.tooltip",
                     Component.translatable("gtceu.large_chemical_reactor")))
             .tooltipBuilder(GTLMachines.GTL_ADD)
-            .recipeModifier(GTLRecipeModifiers::chemicalPlantOverclock)
             .appearanceBlock(GTBlocks.CASING_PTFE_INERT)
             .pattern((definition) -> MultiBlockMachineAStructureA.LARGE_CHEMICAL_PLANT
                     .where("~", Predicates.controller(Predicates.blocks(definition.get())))
@@ -1100,7 +1100,7 @@ public class MultiBlockMachineA {
             .workableCasingRenderer(GTCEu.id("block/casings/solid/machine_casing_clean_stainless_steel"), GTCEu.id("block/multiblock/gcym/large_distillery"))
             .register();
 
-    public final static MultiblockMachineDefinition SUPERCONDUCTING_ELECTROMAGNETISM = REGISTRATE.multiblock("superconducting_electromagnetism", WorkableElectricMultiblockMachine::new)
+    public final static MultiblockMachineDefinition SUPERCONDUCTING_ELECTROMAGNETISM = REGISTRATE.multiblock("superconducting_electromagnetism", WorkableElectricParallelHatchMultipleRecipesMachine::new)
             .rotationState(RotationState.ALL)
             .recipeType(GTRecipeTypes.POLARIZER_RECIPES)
             .recipeType(GTRecipeTypes.ELECTROMAGNETIC_SEPARATOR_RECIPES)
@@ -1109,11 +1109,11 @@ public class MultiBlockMachineA {
             .recipeType(GTRecipeTypes.ARC_FURNACE_RECIPES)
             .tooltips(Component.translatable("gtceu.multiblock.laser.tooltip"))
             .tooltips(Component.translatable("gtceu.machine.perfect_oc"))
+            .tooltips(Component.translatable("gtceu.machine.multiple_recipes.tooltip"))
             .tooltips(Component.translatable("gtceu.multiblock.parallelizable.tooltip"))
             .tooltips(Component.translatable("gtceu.machine.available_recipe_map_5.tooltip",
                     Component.translatable("gtceu.polarizer"), Component.translatable("gtceu.electromagnetic_separator"), Component.translatable("gtceu.electrolyzer"), Component.translatable("gtceu.lightning_processor"), Component.translatable("gtceu.arc_furnace")))
             .tooltipBuilder(GTLMachines.GTL_ADD)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers.ELECTRIC_OVERCLOCK.apply(OverclockingLogic.PERFECT_OVERCLOCK_SUBTICK))
             .appearanceBlock(GTLBlocks.LAFIUM_MECHANICAL_CASING)
             .pattern(definition -> MultiBlockMachineAStructureC.SUPERCONDUCTING_ELECTROMAGNETISM
                     .where("~", Predicates.controller(Predicates.blocks(definition.get())))

@@ -19,9 +19,13 @@ import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import com.lowdragmc.lowdraglib.utils.LocalizationUtils;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -105,7 +109,7 @@ public class StructureWriteBehavior implements IItemUIFactory {
 
     private void exportLog(HeldItemUIFactory.HeldItemHolder playerInventoryHolder) {
         if (getPos(playerInventoryHolder.getHeld()) != null &&
-                playerInventoryHolder.getPlayer() instanceof ServerPlayer) {
+                playerInventoryHolder.getPlayer() instanceof ServerPlayer player) {
             BlockPos[] blockPos = getPos(playerInventoryHolder.getHeld());
             Direction direction = getDir(playerInventoryHolder.getHeld());
             StringBuilder builder = new StringBuilder();
@@ -130,7 +134,17 @@ public class StructureWriteBehavior implements IItemUIFactory {
                 builder.append(".where(\"").append(c).append("\", Predicates.blocks(Registries.getBlock(\"")
                         .append(Registries.getBlockId(b)).append("\")))\n");
             });
-            GTLCore.LOGGER.info(builder.toString());
+            String structure = builder.toString();
+            GTLCore.LOGGER.info(structure);
+            player.sendSystemMessage(Component.translatable("structure_writer.export_chat"));
+            Component copy = Component.literal("-")
+                    .withStyle(ChatFormatting.GRAY)
+                    .withStyle(style -> style
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, structure))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                    Component.translatable("structure_writer.export_chat.hover"))))
+                    .append(Component.literal(structure.replace('\n', ' ')));
+            player.sendSystemMessage(copy);
         }
     }
 

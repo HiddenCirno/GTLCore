@@ -1314,6 +1314,8 @@
   "gui.gtlcore.pattern_modifier.usage": "After setting the multiplier, sneak-right-click a pattern provider block to use it",
   "gui.gtlcore.pattern_modifier.order": "Multiplication is applied before division; the amount limits do not apply to outputs",
   "gui.gtlcore.pattern_modifier.applied_number": "An applied count of 3 means the operation with applied count 1 is performed three times",
+  "structure_writer.export_chat": "Structure exported to the log. Click the text below to copy the full structure:",
+  "structure_writer.export_chat.hover": "Click to copy to clipboard",
   "structure_writer.export_log": "Export to log",
   "structure_writer.rotate_x": "Rotate around X",
   "structure_writer.rotate_y": "Rotate around Y",

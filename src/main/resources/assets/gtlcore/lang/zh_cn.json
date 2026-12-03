@@ -1314,6 +1314,8 @@
   "gui.gtlcore.pattern_modifier.usage": "设置倍数后，shift右键样板供应器方块使用",
   "gui.gtlcore.pattern_modifier.order": "先做乘法，后做除法，数量限制对成品不生效",
   "gui.gtlcore.pattern_modifier.applied_number": "若应用次数为3，则代表执行三次应用次数为1的操作",
+  "structure_writer.export_chat": "结构已导出到日志，点击下方文本可复制完整结构：",
+  "structure_writer.export_chat.hover": "点击复制到剪贴板",
   "structure_writer.export_log": "导出为日志",
   "structure_writer.rotate_x": "沿X轴旋转",
   "structure_writer.rotate_y": "沿Y轴旋转",
